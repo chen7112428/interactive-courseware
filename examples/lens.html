@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>凸透镜成像探索器</title>
+<style>
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f7fb;color:#1c2b3a;margin:0;padding:20px}
+.wrap{max-width:880px;margin:auto}
+h1{font-size:26px;margin:4px 0}.sub{color:#5a6b7c;margin-bottom:16px}
+.card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(20,50,90,.08);margin-bottom:16px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+label{font-size:14px;display:block;margin-bottom:6px}
+input[type=range]{width:100%}
+.val{font-weight:700;color:#1763d6}
+.read{font-size:17px;line-height:1.9}
+button{background:#1763d6;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer}
+.ans{display:none;margin-top:10px;background:#eef5ff;border-radius:8px;padding:10px 14px}
+@media(max-width:640px){.ctl{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>凸透镜成像探索器</h1>
+<div class="sub">拖动物距和焦距滑杆，看像距和放大率怎么变。成像关系：1/f = 1/u + 1/v。</div>
+<div class="card"><div class="ctl" id="controls"></div></div>
+<div class="card"><div class="read" id="readout"></div></div>
+<div class="card"><b>想一想</b><p>焦距 10 cm，物体放在 30 cm 处，像距是多少？把物体移到 15 cm 处，像又会怎样变？先猜再验证。</p>
+<button onclick="document.getElementById('ans').style.display='block'">看答案</button>
+<div class="ans" id="ans">u = 30 cm、f = 10 cm 时，1/v = 1/10 − 1/30 = 1/15，所以 v = 15 cm，放大率 m = 15 ÷ 30 = 0.5，成倒立缩小的实像。移到 u = 15 cm 时，v = 30 cm，m = 2，变成倒立放大的实像。物体越靠近焦点，像越远、越大。</div></div>
+</div>
+<script>
+const VARS = [{"id": "u", "label": "物距 u（物体到透镜）", "min": 5, "max": 80, "step": 1, "unit": "cm", "value": 30}, {"id": "f", "label": "焦距 f", "min": 5, "max": 20, "step": 1, "unit": "cm", "value": 10}];
+const FORMULA = {"v": "(u === f) ? '∞' : (u * f) / (u - f)", "m": "(u === f) ? '∞' : Math.abs(v / u)"};
+const READOUT = "物距 u = {u:0} cm，焦距 f = {f:0} cm<br>像距 v = <b>{v:1}</b> cm，放大率 m = <b>{m:2}</b> 倍<br>规律：u &gt; f 时 v &gt; 0，成倒立实像；u &lt; f 时 v &lt; 0，成正立放大虚像；u = f 时不成像（像在无穷远）。";
+const state = {};
+const ctl = document.getElementById('controls');
+for (const v of VARS) {
+  state[v.id] = v.value;
+  const d = document.createElement('div');
+  d.innerHTML = `<label>${v.label}：<span class="val" id="val-${v.id}"></span> ${v.unit||''}</label>` +
+    `<input type="range" id="in-${v.id}" min="${v.min}" max="${v.max}" step="${v.step||1}" value="${v.value}">`;
+  ctl.appendChild(d);
+  d.querySelector('input').addEventListener('input', e => { state[v.id] = parseFloat(e.target.value); render(); });
+}
+function render() {
+  for (const v of VARS) document.getElementById('val-' + v.id).textContent = state[v.id];
+  const env = Object.assign({}, state);
+  const derived = {};
+  for (const [k, expr] of Object.entries(FORMULA)) {
+    derived[k] = Function(...Object.keys(env), 'return (' + expr + ')')(...Object.values(env));
+    env[k] = derived[k];
+  }
+  document.getElementById('readout').innerHTML = READOUT.replace(/\{(\w+)(?::(\d+))?\}/g,
+    (m, k, digits) => {
+      const val = env[k];
+      return typeof val === 'number' ? val.toFixed(digits ? parseInt(digits) : 2) : String(val);
+    });
+}
+render();
+</script></body></html>
