@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欧姆定律探索器</title>
+<style>
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f7fb;color:#1c2b3a;margin:0;padding:20px}
+.wrap{max-width:880px;margin:auto}
+h1{font-size:26px;margin:4px 0}.sub{color:#5a6b7c;margin-bottom:16px}
+.card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(20,50,90,.08);margin-bottom:16px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+label{font-size:14px;display:block;margin-bottom:6px}
+input[type=range]{width:100%}
+.val{font-weight:700;color:#1763d6}
+.read{font-size:17px;line-height:1.9}
+button{background:#1763d6;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer}
+.ans{display:none;margin-top:10px;background:#eef5ff;border-radius:8px;padding:10px 14px}
+@media(max-width:640px){.ctl{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>欧姆定律探索器</h1>
+<div class="sub">拖动滑杆，改变电压和电阻，看电流怎么变。核心关系：电流 = 电压 ÷ 电阻。</div>
+<div class="card"><div class="ctl" id="controls"></div></div>
+<div class="card"><div class="read" id="readout"></div></div>
+<div class="card"><b>想一想</b><p>把电压固定在 6 V，电阻从 3 Ω 调到 6 Ω，电流会变成原来的一半吗？先猜一个数，再拖滑杆验证。</p>
+<button onclick="document.getElementById('ans').style.display='block'">看答案</button>
+<div class="ans" id="ans">会。I = U ÷ R：6 V ÷ 3 Ω = 2 A，6 V ÷ 6 Ω = 1 A，正好减半。电阻翻倍，电流就减半。</div></div>
+</div>
+<script>
+const VARS = [{"id": "U", "label": "电压 U", "min": 1, "max": 24, "step": 1, "unit": "V", "value": 6}, {"id": "R", "label": "电阻 R", "min": 1, "max": 20, "step": 1, "unit": "Ω", "value": 3}];
+const FORMULA = {"I": "U / R", "P": "U * I"};
+const READOUT = "电压 U = {U:0} V，电阻 R = {R:0} Ω<br>电流 I = U ÷ R = <b>{I:2}</b> A<br>电功率 P = U × I = <b>{P:2}</b> W<br>观察：电阻不变时，电压越大电流越大；电压不变时，电阻越大电流越小。";
+const state = {};
+const ctl = document.getElementById('controls');
+for (const v of VARS) {
+  state[v.id] = v.value;
+  const d = document.createElement('div');
+  d.innerHTML = `<label>${v.label}：<span class="val" id="val-${v.id}"></span> ${v.unit||''}</label>` +
+    `<input type="range" id="in-${v.id}" min="${v.min}" max="${v.max}" step="${v.step||1}" value="${v.value}">`;
+  ctl.appendChild(d);
+  d.querySelector('input').addEventListener('input', e => { state[v.id] = parseFloat(e.target.value); render(); });
+}
+function render() {
+  for (const v of VARS) document.getElementById('val-' + v.id).textContent = state[v.id];
+  const env = Object.assign({}, state);
+  const derived = {};
+  for (const [k, expr] of Object.entries(FORMULA)) {
+    derived[k] = Function(...Object.keys(env), 'return (' + expr + ')')(...Object.values(env));
+    env[k] = derived[k];
+  }
+  document.getElementById('readout').innerHTML = READOUT.replace(/\{(\w+)(?::(\d+))?\}/g,
+    (m, k, digits) => {
+      const val = env[k];
+      return typeof val === 'number' ? val.toFixed(digits ? parseInt(digits) : 2) : String(val);
+    });
+}
+render();
+</script></body></html>

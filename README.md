@@ -25,6 +25,26 @@ python3 generate.py examples/lever.json -o lever.html
 ## 示例
 
 - `examples/lever.html` — 杠杆原理探索器（初二物理，可直接打开试玩）
+- `examples/ohm.html` — 欧姆定律探索器：拖动电压/电阻滑杆，读电流与电功率
+- `examples/lens.html` — 凸透镜成像探索器：拖动物距/焦距滑杆，读像距与放大率
+
+每个示例都是 `examples/<名字>.json`（配置）配 `examples/<名字>.html`（生成结果），
+直接用浏览器打开 HTML 即可离线试玩。改配置后重新生成：
+
+```bash
+python3 generate.py examples/ohm.json -o examples/ohm.html
+```
+
+## 测试
+
+只用 Python 标准库的 `unittest`，无需安装任何依赖：
+
+```bash
+python3 -m unittest discover tests
+```
+
+覆盖正常生成、必填字段缺失、滑杆 min/max/step 校验、公式与读数嵌入、
+异常输入（文件不存在、JSON 错误、公式为空）的报错，以及示例 HTML 与生成器输出一致。
 
 ## 设计原则
 
